@@ -3,6 +3,10 @@ package es.iesjuanbosco.paises;
 import java.io.IOException;
 
 public final class Escritor extends Thread {
+    private static final String MENSAJE_PAIS_AGREGADO = "%s añade %s:%s";
+    private static final String MENSAJE_PAIS_EXISTENTE = "%s no añade %s: ya existe.";
+    private static final String ERROR_ESCRITURA = "%s no pudo modificar el fichero: %s";
+
     private final ServicioCapitales servicio;
     private final String pais;
     private final String capital;
@@ -19,12 +23,12 @@ public final class Escritor extends Thread {
         try {
             boolean agregado = servicio.agregarPais(pais, capital);
             if (agregado) {
-                System.out.println(getName() + " añade " + pais + ":" + capital);
+                System.out.println(String.format(MENSAJE_PAIS_AGREGADO, getName(), pais, capital));
             } else {
-                System.out.println(getName() + " no añade " + pais + ": ya existe.");
+                System.out.println(String.format(MENSAJE_PAIS_EXISTENTE, getName(), pais));
             }
         } catch (IOException e) {
-            System.err.println(getName() + " no pudo modificar el fichero: " + e.getMessage());
+            System.err.println(String.format(ERROR_ESCRITURA, getName(), e.getMessage()));
         }
     }
 }

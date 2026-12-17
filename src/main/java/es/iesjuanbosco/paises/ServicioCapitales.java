@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.util.Optional;
 
 public final class ServicioCapitales {
+    private static final String MENSAJE_PAIS_NO_ENCONTRADO =
+            "%s no encuentra %s; espera una actualización.";
+
     private final CoordinadorAcceso coordinador;
     private final RepositorioPaisCapital repositorio;
 
@@ -20,8 +23,8 @@ public final class ServicioCapitales {
                 return capital.get();
             }
 
-            System.out.println(Thread.currentThread().getName()
-                    + " no encuentra " + pais + "; espera una actualización.");
+            System.out.println(String.format(
+                    MENSAJE_PAIS_NO_ENCONTRADO, Thread.currentThread().getName(), pais));
             coordinador.esperarActualizacion(versionObservada);
         }
     }

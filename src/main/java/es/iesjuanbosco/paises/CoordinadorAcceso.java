@@ -9,12 +9,21 @@ import java.util.concurrent.Semaphore;
  * Coordina el acceso compartido al fichero utilizando exclusivamente semáforos.
  */
 public final class CoordinadorAcceso {
+    private static final int PERMISOS_MUTEX = 1;
+    private static final int PERMISOS_INICIALES_AVISO = 0;
+    private static final int SIN_LECTORES_ACTIVOS = 0;
+    private static final int MAX_LECTORES_SIMULTANEOS = 4;
+    private static final int PRIMER_LECTOR_ACTIVO = 1;
+    private static final boolean SEMAFOROS_JUSTOS = true;
+
     // El turno impide que nuevos lectores adelanten a un escritor que ya está esperando.
-    private final Semaphore turno = new Semaphore(1, true);
-    private final Semaphore ficheroLibre = new Semaphore(1, true);
-    private final Semaphore mutexLectores = new Semaphore(1, true);
-    private final Semaphore limiteLectores = new Semaphore(4, true);
-    private final Semaphore mutexActualizaciones = new Semaphore(1, true);
+    private final Semaphore turno = new Semaphore(PERMISOS_MUTEX, SEMAFOROS_JUSTOS);
+    private final Semaphore ficheroLibre = new Semaphore(PERMISOS_MUTEX, SEMAFOROS_JUSTOS);
+    private final Semaphore mutexLectores = new Semaphore(PERMISOS_MUTEX, SEMAFOROS_JUSTOS);
+    private final Semaphore limiteLectores =
+            new Semaphore(MAX_LECTORES_SIMULTANEOS, SEMAFOROS_JUSTOS);
+    private final Semaphore mutexActualizaciones =
+            new Semaphore(PERMISOS_MUTEX, SEMAFOROS_JUSTOS);
     // Un semáforo por lector evita que un aviso de actualización despierte al lector equivocado.
     private final List<Semaphore> lectoresEnEspera = new ArrayList<>();
 
@@ -31,7 +40,7 @@ public final class CoordinadorAcceso {
             mutexLectores.acquireUninterruptibly();
             try {
                 lectoresActivos++;
-                if (lectoresActivos == 1) {
+                if (lectoresActivos == PRIMER_LECTOR_ACTIVO) {
                     ficheroLibre.acquireUninterruptibly();
                 }
                 accesoRegistrado = true;
@@ -45,7 +54,7 @@ public final class CoordinadorAcceso {
                 mutexLectores.acquireUninterruptibly();
                 try {
                     lectoresActivos--;
-                    if (lectoresActivos == 0) {
+                    if (lectoresActivos == SIN_LECTORES_ACTIVOS) {
                         ficheroLibre.release();
                     }
                 } finally {
@@ -84,7 +93,7 @@ public final class CoordinadorAcceso {
     }
 
     public void esperarActualizacion(long versionObservada) {
-        Semaphore avisoActualizacion = new Semaphore(0);
+        Semaphore avisoActualizacion = new Semaphore(PERMISOS_INICIALES_AVISO);
 
         mutexActualizaciones.acquireUninterruptibly();
         try {
